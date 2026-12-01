@@ -31,7 +31,6 @@ flutter run                  # on a connected Android phone (the real target)
 | `lib/art.dart` | All icons and faces, drawn in code (original art, no assets) |
 | `lib/platform/` | Device interface: Android channel and browser stub |
 | `android/.../MainActivity.kt` | The only Kotlin: pinning, recorder, player, Arabic TTS, tones |
-
 | `TEST_CHECKLIST.md` | The on-device check the owner runs (Arabic) |
 | `tool/` | Regenerates the app icon from the in-app art |
 | `deploy_web.sh` | Publishes the browser version to GitHub Pages |
