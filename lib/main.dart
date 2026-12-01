@@ -24,7 +24,7 @@ class JawwaliApp extends StatelessWidget {
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(colorSchemeSeed: Colors.deepPurple, useMaterial3: true),
+      theme: ThemeData(colorSchemeSeed: Colors.deepPurple, useMaterial3: true, fontFamily: 'Tajawal'),
       home: const ParentHome(),
     );
   }

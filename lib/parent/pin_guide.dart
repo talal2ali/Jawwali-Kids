@@ -97,7 +97,12 @@ class _PinGuideState extends State<PinGuide> {
         ),
         onNext: _next,
       ),
-      _TestPage(onDone: _done, onSkip: _skip),
+      _TestPage(
+        onDone: _done,
+        onSkip: _skip,
+        backToPinStep: () =>
+            _pages.animateToPage(3, duration: const Duration(milliseconds: 300), curve: Curves.easeOut),
+      ),
     ];
 
     return Scaffold(
@@ -212,11 +217,13 @@ class _StepPage extends StatelessWidget {
 }
 
 // ------------------------------------------------------------- the live test
-enum _TestState { idle, waiting, ok, failed }
+enum _TestState { idle, waiting, pinned, askPin, failed, noPin }
 
+/// Two checks, because pinning without the PIN option is no lock at all:
+/// 1. the app can pin itself; 2. leaving asks for the phone's PIN.
 class _TestPage extends StatefulWidget {
-  const _TestPage({required this.onDone, required this.onSkip});
-  final VoidCallback onDone, onSkip;
+  const _TestPage({required this.onDone, required this.onSkip, required this.backToPinStep});
+  final VoidCallback onDone, onSkip, backToPinStep;
   @override
   State<_TestPage> createState() => _TestPageState();
 }
@@ -232,14 +239,16 @@ class _TestPageState extends State<_TestPage> {
     _poll?.cancel();
     _poll = Timer.periodic(const Duration(milliseconds: 500), (t) async {
       tries++;
-      final s = await Device.instance.pinState();
-      if (s != PinState.none) {
+      final pinned = await Device.instance.pinState() != PinState.none;
+      if (!mounted) return t.cancel();
+      if (_state == _TestState.waiting && pinned) {
+        setState(() => _state = _TestState.pinned); // now ask the parent to try leaving
+      } else if (_state == _TestState.pinned && !pinned) {
         t.cancel();
-        await Device.instance.stopPin(); // the app unpins itself, as the timer will
-        if (mounted) setState(() => _state = _TestState.ok);
-      } else if (tries > 24) {
+        setState(() => _state = _TestState.askPin);
+      } else if (_state == _TestState.waiting && tries > 24) {
         t.cancel();
-        if (mounted) setState(() => _state = _TestState.failed);
+        setState(() => _state = _TestState.failed);
       }
     });
   }
@@ -256,14 +265,16 @@ class _TestPageState extends State<_TestPage> {
     children: [
       const Text('آخر شيء: جرّبه', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
-      const Text(
-        'اضغط «جرّب». سيظهر سؤال من النظام «تثبيت التطبيق؟» — اضغط «تثبيت» أو «حسناً». '
-        'سيظهر هذا السؤال في بداية كل جلسة، وهو من أندرويد وليس منّا.',
-        style: TextStyle(fontSize: 16, height: 1.6),
-      ),
-      const SizedBox(height: 16),
-      const Center(child: _MockDialog()),
-      const SizedBox(height: 20),
+      if (_state == _TestState.idle || _state == _TestState.waiting) ...[
+        const Text(
+          'اضغط «جرّب». سيظهر سؤال من النظام «تثبيت التطبيق؟» — اضغط «تثبيت» أو «حسناً». '
+          'سيظهر هذا السؤال في بداية كل جلسة، وهو من أندرويد وليس منّا.',
+          style: TextStyle(fontSize: 16, height: 1.6),
+        ),
+        const SizedBox(height: 16),
+        const Center(child: _MockDialog()),
+        const SizedBox(height: 20),
+      ],
       switch (_state) {
         _TestState.idle => FilledButton(
           onPressed: _test,
@@ -276,17 +287,50 @@ class _TestPageState extends State<_TestPage> {
             Text('بانتظار تأكيدك في نافذة النظام...', textAlign: TextAlign.center),
           ],
         ),
-        _TestState.ok => Column(
+        _TestState.pinned => const Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Icon(Icons.check_circle_rounded, color: Colors.green, size: 64),
-            const Text(
-              'يعمل! جاهز.',
+            Icon(Icons.lock_rounded, color: Colors.green, size: 56),
+            Text(
+              'التطبيق مثبّت الآن. جرّب الخروج كما سيحاول طفلك:',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            SizedBox(height: 10),
+            Text(
+              '• بالأزرار: اضغط مطوّلاً على زرّي الرجوع والتطبيقات الأخيرة معاً.\n'
+              '• بالإيماءات: اسحب من أسفل الشاشة للأعلى وأبقِ إصبعك.',
+              style: TextStyle(fontSize: 16, height: 1.7),
+            ),
+          ],
+        ),
+        _TestState.askPin => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'هل طلب منك الهاتف رمز القفل عندما خرجت؟',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 16),
+            FilledButton(onPressed: widget.onDone, child: const Text('نعم، طلب الرمز — جاهز')),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: () => setState(() => _state = _TestState.noPin),
+              child: const Text('لا، خرجت بدون رمز'),
+            ),
+          ],
+        ),
+        _TestState.noPin => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'إذن يستطيع طفلك الخروج بنفس الحركة. شغّل «طلب رقم PIN قبل إلغاء التثبيت» (الخطوة ٣)، ثم جرّب مرة أخرى.',
+              style: TextStyle(fontSize: 16, color: Colors.deepOrange, height: 1.6),
             ),
             const SizedBox(height: 12),
-            FilledButton(onPressed: widget.onDone, child: const Text('تم')),
+            FilledButton(onPressed: widget.backToPinStep, child: const Text('ارجع للخطوة ٣')),
+            TextButton(onPressed: () => setState(() => _state = _TestState.idle), child: const Text('جرّب مرة أخرى')),
           ],
         ),
         _TestState.failed => Column(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../art.dart';
 import '../parent/parent_gate.dart';
 import '../platform/device.dart';
+import '../session.dart';
 import 'bouncy.dart';
 
 /// Shown when the timer runs out. The phone says goodbye, not the parent.
@@ -67,6 +68,7 @@ class _GoodbyeScreenState extends State<GoodbyeScreen> with SingleTickerProvider
                   const SizedBox(height: 40),
                   TextButton(
                     onPressed: () async {
+                      if (Session.I.holdingPin) return showUnpinHelp(context);
                       if (await showParentGate(context) && context.mounted) {
                         Navigator.of(context).popUntil((r) => r.isFirst);
                       }

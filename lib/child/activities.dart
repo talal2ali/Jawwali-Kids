@@ -135,7 +135,7 @@ class _LettersScreenState extends State<LettersScreen> {
           ),
           Expanded(
             child: GridView.count(
-              crossAxisCount: 4,
+              crossAxisCount: 3, // ~2 cm targets: small fingers, not 28 tiny buttons
               padding: const EdgeInsets.all(12),
               mainAxisSpacing: 10,
               crossAxisSpacing: 10,
@@ -152,7 +152,7 @@ class _LettersScreenState extends State<LettersScreen> {
                       ),
                       child: Text(
                         _letters[i].$1,
-                        style: const TextStyle(fontSize: 44, fontWeight: FontWeight.w900, color: Colors.white),
+                        style: const TextStyle(fontSize: 64, fontWeight: FontWeight.w900, color: Colors.white),
                       ),
                     ),
                   ),

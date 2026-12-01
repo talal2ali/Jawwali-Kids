@@ -9,7 +9,8 @@ import 'store.dart';
 final navigatorKey = GlobalKey<NavigatorState>();
 
 /// One child session: starts pinning (if set up), counts down, and ends itself.
-/// The phone ends the session, not the parent.
+/// The phone ends the session, not the parent; but the phone stays pinned
+/// until the parent's PIN, so the end of play never leaves an open phone.
 class Session extends ChangeNotifier {
   Session._();
   static final Session I = Session._();
@@ -18,6 +19,12 @@ class Session extends ChangeNotifier {
   Duration _total = Duration.zero;
   Timer? _tick;
   bool _sawPinned = false;
+  bool _warned = false;
+  Timer? _waitForUnpin;
+
+  /// The session is over but the phone stays pinned until a parent enters
+  /// the device PIN. Unpinning here would hand a toddler an open phone.
+  bool get holdingPin => _waitForUnpin != null;
   bool get active => _endsAt != null;
   bool get pinned => _sawPinned;
 
@@ -34,6 +41,7 @@ class Session extends ChangeNotifier {
     _total = Duration(minutes: Store.I.minutes);
     _endsAt = DateTime.now().add(_total);
     _sawPinned = false;
+    _warned = false;
     Device.instance.keepScreenOn(true);
     if (Store.I.pinningReady == true || !Device.instance.isReal) {
       // Android: raises the system "Pin app?" dialog; the parent confirms it.
@@ -49,6 +57,11 @@ class Session extends ChangeNotifier {
     if (remaining == Duration.zero) {
       end(timeUp: true);
       return;
+    }
+    if (!_warned && remaining.inSeconds <= 60) {
+      // A minute's warning, so the goodbye is never an ambush.
+      _warned = true;
+      Device.instance.speak('بَقِيَتْ دَقيقَةٌ واحِدَة');
     }
     final state = await Device.instance.pinState();
     if (state != PinState.none) {
@@ -69,10 +82,23 @@ class Session extends ChangeNotifier {
     _endsAt = null;
     Device.instance.stopPlayback();
     Device.instance.keepScreenOn(false);
-    await Device.instance.stopPin(); // the app unpins itself: no fight over the phone
-    _sawPinned = false;
-    notifyListeners();
     final nav = navigatorKey.currentState!;
+    if (timeUp && _sawPinned) {
+      // Stay pinned on the goodbye screen; return to the parent screen only
+      // once the parent has unpinned with the device PIN.
+      _waitForUnpin = Timer.periodic(const Duration(seconds: 1), (t) async {
+        if (await Device.instance.pinState() == PinState.none) {
+          t.cancel();
+          _waitForUnpin = null;
+          _sawPinned = false;
+          nav.popUntil((r) => r.isFirst);
+        }
+      });
+    } else {
+      await Device.instance.stopPin();
+      _sawPinned = false;
+    }
+    notifyListeners();
     if (timeUp) {
       nav.pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const GoodbyeScreen()), (r) => r.isFirst);
     } else {

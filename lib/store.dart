@@ -2,17 +2,25 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// A parent-recorded contact: a name, a cartoon face and a voice clip.
+/// A parent-recorded contact: a name, a cartoon face and up to [maxClips]
+/// voice clips that take turns, so the call doesn't go stale.
 class Contact {
-  Contact({required this.id, required this.name, required this.face, required this.audioPath});
+  Contact({required this.id, required this.name, required this.face, required this.audios});
+  static const maxClips = 3;
   final String id;
   final String name;
   final int face; // index into faces in art.dart
-  final String audioPath;
+  final List<String> audios;
 
-  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'face': face, 'audio': audioPath};
-  factory Contact.fromJson(Map<String, dynamic> j) =>
-      Contact(id: j['id'], name: j['name'], face: j['face'], audioPath: j['audio']);
+  Contact withClip(String path) => Contact(id: id, name: name, face: face, audios: [...audios, path]);
+
+  Map<String, dynamic> toJson() => {'id': id, 'name': name, 'face': face, 'audios': audios};
+  factory Contact.fromJson(Map<String, dynamic> j) => Contact(
+    id: j['id'],
+    name: j['name'],
+    face: j['face'],
+    audios: j['audios'] != null ? List<String>.from(j['audios']) : [j['audio'] as String], // v0.1 had one clip
+  );
 }
 
 /// All app state that survives a restart. Kept local; nothing leaves the phone.

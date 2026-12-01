@@ -96,21 +96,28 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    _startRinging();
+  }
+
+  /// Which clip each contact plays next: they take turns.
+  static final _nextClip = <String, int>{};
+
+  void _startRinging() {
+    _rings = 0;
+    _phase = _Phase.ringing;
     _ring();
-    _ringer = Timer.periodic(const Duration(milliseconds: 1800), (_) => _ring());
+    _ringer = Timer.periodic(const Duration(milliseconds: 1500), (_) => _ring());
   }
 
   void _ring() {
     if (_phase != _Phase.ringing) return;
-    if (++_rings > 3) {
-      _answer(); // answers by itself after three rings
+    if (++_rings > 2) {
+      _answer(); // toddlers won't wait: answers by itself after two rings
       return;
     }
     _shake.forward(from: 0);
-    Device.instance.tone(880, 220);
-    Future.delayed(const Duration(milliseconds: 300), () {
-      if (_phase == _Phase.ringing) Device.instance.tone(988, 260);
-    });
+    // A cheerful little ring tune rather than a bare beep.
+    melody([5, 7, 5, 7, 4, 6], gap: 100);
   }
 
   Future<void> _answer() async {
@@ -123,7 +130,9 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
       Device.instance.speak('مِياو! مَرحَبا يا صَديقي! أنا أُحِبُّك');
       await Future.delayed(const Duration(seconds: 4));
     } else {
-      await Device.instance.play(c.audioPath);
+      final i = _nextClip[c.id] ?? 0;
+      _nextClip[c.id] = (i + 1) % c.audios.length;
+      await Device.instance.play(c.audios[i % c.audios.length]);
     }
     if (!mounted || _phase != _Phase.talking) return;
     _hangUp();
@@ -137,9 +146,9 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
     Device.instance.stopPlayback();
     setState(() => _phase = _Phase.ended);
     melody([4, 2, 0], gap: 140); // "bye-bye" chime
-    await Future.delayed(const Duration(milliseconds: 900));
-    if (mounted) Navigator.of(context).pop();
   }
+
+  void _callAgain() => setState(_startRinging);
 
   @override
   void dispose() {
@@ -178,7 +187,12 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _roundButton(const Color(0xFFE53935), Icons.call_end_rounded, _hangUp),
+                    if (_phase == _Phase.ended) ...[
+                      // After the call: go home, or ring Mama again.
+                      _roundButton(Colors.white, Icons.home_rounded, () => Navigator.of(context).pop(), iconColor: ink),
+                      _roundButton(const Color(0xFF43A047), Icons.replay_rounded, _callAgain),
+                    ] else
+                      _roundButton(const Color(0xFFE53935), Icons.call_end_rounded, _hangUp),
                     if (_phase == _Phase.ringing)
                       ScaleTransition(
                         scale: _pulse.drive(
@@ -237,14 +251,14 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
     );
   }
 
-  Widget _roundButton(Color col, IconData icon, VoidCallback onTap) => Bouncy(
+  Widget _roundButton(Color col, IconData icon, VoidCallback onTap, {Color iconColor = Colors.white}) => Bouncy(
     onDown: () => blip(1, ms: 80),
     onTap: onTap,
     child: Container(
       width: 96,
       height: 96,
       decoration: BoxDecoration(color: col, shape: BoxShape.circle),
-      child: Icon(icon, color: Colors.white, size: 52),
+      child: Icon(icon, color: iconColor, size: 52),
     ),
   );
 }

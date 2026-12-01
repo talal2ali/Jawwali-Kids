@@ -26,3 +26,18 @@ Future<bool> showParentGate(BuildContext context) async {
   );
   return ok ?? false;
 }
+
+/// While pinned, the device PIN is the only way out. Explain the gesture.
+Future<void> showUnpinHelp(BuildContext context) => showDialog(
+  context: context,
+  builder: (_) => const AlertDialog(
+    title: Text('للخروج'),
+    content: Text(
+      'الهاتف مثبّت على التطبيق. لإلغاء التثبيت:\n'
+      '• بالأزرار: اضغط مطوّلاً على زرّي الرجوع والتطبيقات الأخيرة معاً.\n'
+      '• بالإيماءات: اسحب من أسفل الشاشة للأعلى وأبقِ إصبعك.\n'
+      'ثم أدخل رمز قفل هاتفك.',
+      style: TextStyle(height: 1.6),
+    ),
+  ),
+);

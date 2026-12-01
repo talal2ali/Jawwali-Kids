@@ -42,6 +42,11 @@ abstract class Device {
   Future<void> speak(String text);
 
   /// A short sine tone, used so every tap makes a sound immediately,
-  /// before any speech engine has had time to answer.
-  Future<void> tone(double hz, int ms);
+  /// before any speech engine has had time to answer. [toHz] slides the pitch
+  /// (honks, meows, pops); [noise] plays a burst of noise instead (drums).
+  Future<void> tone(double hz, int ms, {double? toHz, bool noise = false});
+
+  // ---- do not disturb (so a real call can't break into the session) ----
+  Future<bool> dndOn();
+  Future<void> openDndSettings();
 }

@@ -48,5 +48,11 @@ class _AndroidDevice implements Device {
   @override
   Future<void> speak(String text) => _ch.invokeMethod('speak', text);
   @override
-  Future<void> tone(double hz, int ms) => _ch.invokeMethod('tone', {'hz': hz, 'ms': ms});
+  Future<void> tone(double hz, int ms, {double? toHz, bool noise = false}) =>
+      _ch.invokeMethod('tone', {'hz': hz, 'ms': ms, 'toHz': toHz ?? hz, 'noise': noise});
+
+  @override
+  Future<bool> dndOn() async => await _ch.invokeMethod<bool>('dndOn') ?? false;
+  @override
+  Future<void> openDndSettings() => _ch.invokeMethod('openDndSettings');
 }

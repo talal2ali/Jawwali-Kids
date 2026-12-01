@@ -2,6 +2,7 @@ package com.jawwali.jawwali_kids
 
 import android.Manifest
 import android.app.ActivityManager
+import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
@@ -74,7 +75,20 @@ class MainActivity : FlutterActivity() {
                             result.success(null)
                         }
                         "tone" -> {
-                            tone(call.argument<Double>("hz")!!, call.argument<Int>("ms")!!)
+                            tone(
+                                call.argument<Double>("hz")!!, call.argument<Double>("toHz")!!,
+                                call.argument<Int>("ms")!!, call.argument<Boolean>("noise")!!
+                            )
+                            result.success(null)
+                        }
+                        // Reading the DND state needs no permission.
+                        "dndOn" -> result.success(
+                            getSystemService(NotificationManager::class.java).currentInterruptionFilter >
+                                NotificationManager.INTERRUPTION_FILTER_ALL
+                        )
+                        "openDndSettings" -> {
+                            runCatching { startActivity(Intent("android.settings.ZEN_MODE_SETTINGS")) }
+                                .onFailure { startActivity(Intent(Settings.ACTION_SOUND_SETTINGS)) }
                             result.success(null)
                         }
                         else -> result.notImplemented()
@@ -144,13 +158,20 @@ class MainActivity : FlutterActivity() {
         playResult = null
     }
 
-    // ---- tone: a short sine with a fade-out, so every tap sounds instantly ----
-    private fun tone(hz: Double, ms: Int) = thread {
+    // ---- tone: a short sine (optionally sliding in pitch) or a noise burst ----
+    private fun tone(hz: Double, toHz: Double, ms: Int, noise: Boolean) = thread {
         val rate = 22050
         val n = rate * ms / 1000
+        var phase = 0.0
+        val rnd = java.util.Random(7)
         val buf = ShortArray(n) { i ->
-            val env = min(1.0, i / 200.0) * (1.0 - i.toDouble() / n)
-            (sin(2 * PI * hz * i / rate) * env * 0.35 * Short.MAX_VALUE).toInt().toShort()
+            val t = i.toDouble() / n
+            val env = min(1.0, i / 200.0) * (if (noise) (1 - t) * (1 - t) else 1.0 - t)
+            val v = if (noise) rnd.nextGaussian() * 0.5 else {
+                phase += 2 * PI * (hz + (toHz - hz) * t) / rate
+                sin(phase)
+            }
+            (v.coerceIn(-1.0, 1.0) * env * 0.35 * Short.MAX_VALUE).toInt().toShort()
         }
         val track = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build())

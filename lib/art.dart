@@ -29,15 +29,23 @@ const tiles = <String, TileInfo>{
 };
 
 class TileArt extends StatelessWidget {
-  const TileArt(this.id, {super.key});
+  const TileArt(this.id, {super.key, this.tint});
   final String id;
+
+  /// Recolours the drawing's main body (used for the fish tank).
+  final Color? tint;
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _IconPainter(id), size: Size.infinite);
+  Widget build(BuildContext context) => CustomPaint(
+    painter: TileIconPainter(id, tint: tint),
+    size: Size.infinite,
+  );
 }
 
-class _IconPainter extends CustomPainter {
-  _IconPainter(this.id);
+/// Public so the app-icon generator (tool/) can draw the same art.
+class TileIconPainter extends CustomPainter {
+  TileIconPainter(this.id, {this.tint});
   final String id;
+  final Color? tint;
 
   @override
   void paint(Canvas c, Size size) {
@@ -67,7 +75,7 @@ class _IconPainter extends CustomPainter {
       case 'sun':
         _sun(c);
       case 'fish':
-        _fish(c);
+        _fish(c, tint ?? const Color(0xFFFF8A65));
       case 'ball':
         _ball(c);
     }
@@ -75,7 +83,7 @@ class _IconPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_IconPainter old) => old.id != id;
+  bool shouldRepaint(TileIconPainter old) => old.id != id || old.tint != tint;
 }
 
 Paint _fill(Color col) => Paint()..color = col;
@@ -116,6 +124,7 @@ void _text(Canvas c, String t, Color col, double size) {
     text: TextSpan(
       text: t,
       style: TextStyle(
+        fontFamily: 'Tajawal',
         fontSize: size,
         fontWeight: FontWeight.w900,
         color: col,
@@ -307,7 +316,7 @@ void _sun(Canvas c) {
   _face(c, const Offset(50, 52), 0.85);
 }
 
-void _fish(Canvas c) {
+void _fish(Canvas c, Color body) {
   _both(
     c,
     Path()
@@ -315,9 +324,9 @@ void _fish(Canvas c) {
       ..lineTo(94, 30)
       ..lineTo(94, 70)
       ..close(),
-    const Color(0xFFFF7043),
+    Color.lerp(body, Colors.black, 0.15)!,
   );
-  _both(c, Path()..addOval(const Rect.fromLTWH(8, 26, 70, 48)), const Color(0xFFFF8A65));
+  _both(c, Path()..addOval(const Rect.fromLTWH(8, 26, 70, 48)), body);
   c.drawArc(const Rect.fromLTWH(40, 34, 20, 32), -pi / 2, pi, false, _line);
   _circle(c, const Offset(26, 44), 6, Colors.white);
   c.drawCircle(const Offset(25, 44), 3, _fill(ink));

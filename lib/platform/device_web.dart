@@ -30,9 +30,11 @@ class _WebDevice implements Device {
   // ---- "pinning": full screen is the closest a web page can get ----
   @override
   Future<void> startPin() async {
+    // Don't await: some browsers never settle this promise, and the session
+    // must start regardless. iPhone Safari has no full screen at all.
     try {
-      await web.document.documentElement!.requestFullscreen().toDart;
-    } catch (_) {} // iPhone Safari has no full screen; the app still works
+      web.document.documentElement!.requestFullscreen().toDart.ignore();
+    } catch (_) {}
   }
 
   @override
@@ -161,19 +163,41 @@ class _WebDevice implements Device {
   }
 
   @override
-  Future<void> tone(double hz, int ms) async {
+  Future<bool> dndOn() async => false;
+  @override
+  Future<void> openDndSettings() async {}
+
+  @override
+  Future<void> tone(double hz, int ms, {double? toHz, bool noise = false}) async {
     final ctx = _ctx ??= web.AudioContext();
-    final osc = ctx.createOscillator();
-    final gain = ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.value = hz;
     final t = ctx.currentTime;
+    final end = t + ms / 1000;
+    final gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, t);
     gain.gain.exponentialRampToValueAtTime(0.3, t + 0.01);
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
-    osc.connect(gain);
+    gain.gain.exponentialRampToValueAtTime(0.0001, end);
     gain.connect(ctx.destination);
+    if (noise) {
+      final n = (ctx.sampleRate * ms / 1000).ceil();
+      final buf = ctx.createBuffer(1, n, ctx.sampleRate);
+      final data = buf.getChannelData(0).toDart;
+      var seed = 12345;
+      for (var i = 0; i < n; i++) {
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+        data[i] = seed / 0x3fffffff - 1;
+      }
+      buf.copyToChannel(data.toJS, 0);
+      final src = ctx.createBufferSource()..buffer = buf;
+      src.connect(gain);
+      src.start(t);
+      return;
+    }
+    final osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(hz, t);
+    if (toHz != null && toHz != hz) osc.frequency.exponentialRampToValueAtTime(toHz, end);
+    osc.connect(gain);
     osc.start(t);
-    osc.stop(t + ms / 1000 + 0.05);
+    osc.stop(end + 0.05);
   }
 }

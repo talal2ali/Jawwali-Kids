@@ -1,16 +1,15 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 
 import '../art.dart';
 import '../parent/parent_gate.dart';
-import '../platform/device.dart';
 import '../session.dart';
 import '../store.dart';
 import 'activities.dart';
 import 'bouncy.dart';
 import 'call.dart';
+import 'toys.dart';
 
 const perPage = 6; // 2 columns x 3 rows: big targets for small fingers
 
@@ -52,14 +51,14 @@ class _ChildHomeState extends State<ChildHome> {
   }
 
   void _open(String id) {
-    final Widget? screen = switch (id) {
+    final Widget screen = switch (id) {
       'call' => const CallPicker(),
       'letters' => const LettersScreen(),
       'numbers' => const NumbersScreen(),
       'colours' => const ColoursScreen(),
-      _ => null,
+      _ => toyFor(id),
     };
-    if (screen != null) Navigator.of(context).push(_zoomRoute(screen));
+    Navigator.of(context).push(_zoomRoute(screen));
   }
 
   @override
@@ -154,7 +153,7 @@ class _ChildHomeState extends State<ChildHome> {
               final tile = _Tile(id: id, onOpen: () => _open(id));
               return LongPressDraggable<int>(
                 data: i,
-                delay: const Duration(milliseconds: 300),
+                delay: const Duration(milliseconds: 700),
                 onDragStarted: () {
                   setState(() => _dragging = true);
                   blip(6, ms: 80);
@@ -183,7 +182,7 @@ class _ChildHomeState extends State<ChildHome> {
 }
 
 /// One tile: a rounded square of cartoon art with its name underneath.
-/// Activity tiles open; toy tiles wiggle, play a tune and say their name.
+/// Every tile opens something: an activity, the call, or a toy.
 class _Tile extends StatefulWidget {
   const _Tile({required this.id, this.onOpen, this.lifted = false});
   final String id;
@@ -193,33 +192,7 @@ class _Tile extends StatefulWidget {
   State<_Tile> createState() => _TileState();
 }
 
-class _TileState extends State<_Tile> with SingleTickerProviderStateMixin {
-  late final _wiggle = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
-
-  void _tap() {
-    final info = tiles[widget.id]!;
-    if (info.word == null) {
-      widget.onOpen?.call();
-      return;
-    }
-    _wiggle.forward(from: 0);
-    final seed = widget.id.hashCode.abs();
-    if (widget.id == 'drum') {
-      for (var k = 0; k < 3; k++) {
-        Future.delayed(Duration(milliseconds: 140 * k), () => Device.instance.tone(110 + 20.0 * k, 120));
-      }
-    } else {
-      melody([seed % 5, seed % 5 + 2, seed % 5 + 4]);
-    }
-    Future.delayed(const Duration(milliseconds: 380), () => Device.instance.speak(info.word!));
-  }
-
-  @override
-  void dispose() {
-    _wiggle.dispose();
-    super.dispose();
-  }
-
+class _TileState extends State<_Tile> {
   @override
   Widget build(BuildContext context) {
     final info = tiles[widget.id]!;
@@ -242,19 +215,7 @@ class _TileState extends State<_Tile> with SingleTickerProviderStateMixin {
     );
     final body = Column(
       children: [
-        Expanded(
-          child: AnimatedBuilder(
-            animation: _wiggle,
-            builder: (_, child) {
-              final t = _wiggle.value;
-              return Transform.rotate(
-                angle: sin(t * pi * 6) * 0.18 * (1 - t),
-                child: Transform.scale(scale: 1 + 0.25 * sin(t * pi), child: child),
-              );
-            },
-            child: face,
-          ),
-        ),
+        Expanded(child: face),
         Text(
           info.label,
           style: const TextStyle(
@@ -267,11 +228,11 @@ class _TileState extends State<_Tile> with SingleTickerProviderStateMixin {
       ],
     );
     if (widget.lifted) return body;
-    return Bouncy(onDown: () => blip(widget.id.length), onTap: _tap, child: body);
+    return Bouncy(onDown: () => blip(widget.id.length), onTap: widget.onOpen, child: body);
   }
 }
 
-/// Time left as a bar that drains. Holding it for 3 seconds is the parent's door.
+/// Time left as a sun crossing the sky. Holding it for 3 seconds is the parent's door.
 class _TopBar extends StatefulWidget {
   const _TopBar();
   @override
@@ -284,16 +245,7 @@ class _TopBarState extends State<_TopBar> {
   void _parentDoor() {
     if (Session.I.pinned) {
       // Pinned: the device PIN is the password. Don't open a softer door here.
-      showDialog(
-        context: context,
-        builder: (_) => const AlertDialog(
-          title: Text('للخروج'),
-          content: Text(
-            'التطبيق مثبّت. اضغط مطوّلاً على زرّي الرجوع والتطبيقات الأخيرة معاً '
-            '(أو اسحب للأعلى مع التثبيت في التنقل بالإيماءات)، ثم أدخل رمز PIN الخاص بهاتفك.',
-          ),
-        ),
-      );
+      showUnpinHelp(context);
       return;
     }
     showParentGate(context).then((ok) {
@@ -311,30 +263,27 @@ class _TopBarState extends State<_TopBar> {
         listenable: Session.I,
         builder: (context, _) {
           final f = Session.I.fractionLeft.clamp(0.0, 1.0);
-          final col = Color.lerp(const Color(0xFFFF7043), const Color(0xFF66BB6A), f)!;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(24, 10, 24, 6),
-            child: Row(
-              children: [
-                const SizedBox(width: 30, height: 30, child: TileArt('sun')),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Container(
-                    height: 18,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(9),
-                    ),
-                    alignment: AlignmentDirectional.centerStart,
-                    child: FractionallySizedBox(
-                      widthFactor: f,
-                      child: Container(
-                        decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(9)),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
+          final dusk = 1 - f;
+          return Container(
+            height: 46,
+            margin: const EdgeInsets.fromLTRB(20, 10, 20, 4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(23),
+              border: Border.all(color: Colors.white, width: 3),
+              gradient: LinearGradient(
+                colors: [
+                  Color.lerp(const Color(0xFF81D4FA), const Color(0xFFFF8A65), dusk)!,
+                  Color.lerp(const Color(0xFFB3E5FC), const Color(0xFF7E57C2), dusk)!,
+                ],
+              ),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(20),
+              child: Align(
+                // The sun travels across and sinks as time runs out.
+                alignment: AlignmentDirectional(-0.95 + 1.9 * dusk, -0.4 + 1.6 * dusk * dusk),
+                child: const SizedBox(width: 38, height: 38, child: TileArt('sun')),
+              ),
             ),
           );
         },

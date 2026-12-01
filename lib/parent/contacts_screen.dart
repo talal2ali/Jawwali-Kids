@@ -33,8 +33,20 @@ class _ContactsScreenState extends State<ContactsScreen> {
     if (c != null) _save([..._contacts, c]);
   }
 
+  /// Another message for an existing contact; they take turns when called.
+  Future<void> _addClip(Contact c) async {
+    final updated = await showModalBottomSheet<Contact>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => RecordSheet(suggestedFace: c.face, existing: c),
+    );
+    if (updated != null) _save([for (final x in _contacts) x.id == c.id ? updated : x]);
+  }
+
   Future<void> _delete(Contact c) async {
-    await Device.instance.deleteFile(c.audioPath);
+    for (final a in c.audios) {
+      await Device.instance.deleteFile(a);
+    }
     _save(_contacts.where((x) => x.id != c.id).toList());
   }
 
@@ -64,13 +76,20 @@ class _ContactsScreenState extends State<ContactsScreen> {
                     child: ListTile(
                       leading: SizedBox(width: 52, height: 52, child: FaceArt(c.face)),
                       title: Text(c.name, style: const TextStyle(fontSize: 20)),
+                      subtitle: Text(c.audios.length == 1 ? 'رسالة واحدة' : '${c.audios.length} رسائل تتناوب'),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
                             icon: const Icon(Icons.play_arrow_rounded),
-                            onPressed: () => Device.instance.play(c.audioPath),
+                            onPressed: () => Device.instance.play(c.audios.last),
                           ),
+                          if (c.audios.length < Contact.maxClips)
+                            IconButton(
+                              tooltip: 'رسالة أخرى',
+                              icon: const Icon(Icons.add_circle_outline),
+                              onPressed: () => _addClip(c),
+                            ),
                           IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(c)),
                         ],
                       ),
@@ -84,8 +103,11 @@ class _ContactsScreenState extends State<ContactsScreen> {
 
 /// Pick a name and face, record up to ten seconds, listen back, save.
 class RecordSheet extends StatefulWidget {
-  const RecordSheet({super.key, required this.suggestedFace});
+  const RecordSheet({super.key, required this.suggestedFace, this.existing});
   final int suggestedFace;
+
+  /// When set, only records another clip for this contact.
+  final Contact? existing;
   @override
   State<RecordSheet> createState() => _RecordSheetState();
 }
@@ -141,33 +163,41 @@ class _RecordSheetState extends State<RecordSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              for (var f = 0; f < faceNames.length; f++)
-                GestureDetector(
-                  onTap: () => setState(() {
-                    if (_name.text == faceNames[_face]) _name.text = faceNames[f];
-                    _face = f;
-                  }),
-                  child: Container(
-                    width: 64,
-                    height: 64,
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(color: f == _face ? Colors.deepPurple : Colors.transparent, width: 3),
+          if (widget.existing != null)
+            Text(
+              'رسالة أخرى من ${widget.existing!.name}',
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            )
+          else ...[
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                for (var f = 0; f < faceNames.length; f++)
+                  GestureDetector(
+                    onTap: () => setState(() {
+                      if (_name.text == faceNames[_face]) _name.text = faceNames[f];
+                      _face = f;
+                    }),
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(color: f == _face ? Colors.deepPurple : Colors.transparent, width: 3),
+                      ),
+                      child: FaceArt(f),
                     ),
-                    child: FaceArt(f),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _name,
-            decoration: const InputDecoration(labelText: 'الاسم الذي يراه الطفل'),
-          ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'الاسم الذي يراه الطفل'),
+            ),
+          ],
           const SizedBox(height: 20),
           Center(
             child: GestureDetector(
@@ -212,7 +242,8 @@ class _RecordSheetState extends State<RecordSheet> {
                   onPressed: done && _name.text.trim().isNotEmpty
                       ? () => Navigator.pop(
                           context,
-                          Contact(id: _id, name: _name.text.trim(), face: _face, audioPath: _path!),
+                          widget.existing?.withClip(_path!) ??
+                              Contact(id: _id, name: _name.text.trim(), face: _face, audios: [_path!]),
                         )
                       : null,
                   child: const Text('احفظ'),

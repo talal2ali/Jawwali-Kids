@@ -21,14 +21,20 @@ flutter run                  # on a connected Android phone (the real target)
 |---|---|
 | `lib/child/child_home.dart` | 12-tile, 2-page home grid; long-press to drag, layout saved |
 | `lib/child/activities.dart` | Letters (28, spoken), numbers 1–10 (stars), colours (note + name) |
-| `lib/child/call.dart` | Contact picker → rings → plays the parent's recording |
-| `lib/child/goodbye.dart` | Timer-end screen; the parent gate sits behind it |
+| `lib/child/toys.dart` | 8 full-screen toys: star sky, car, cat, drum pads, balloons, day/night, fish tank, ball |
+| `lib/child/sfx.dart` | Synthesised sound effects (one place to swap in recorded clips later) |
+| `lib/child/call.dart` | Contact picker → rings → plays the parent's recording (up to 3, rotating) → call again |
+| `lib/child/goodbye.dart` | Timer-end screen; stays pinned until the parent's PIN |
 | `lib/parent/pin_guide.dart` | Screen-pinning onboarding with animated mock-ups and a live test |
 | `lib/parent/contacts_screen.dart` | Record up to 6 contacts, 10 s each |
-| `lib/session.dart` | Timer; `startLockTask` at the start, `stopLockTask` at the end |
+| `lib/session.dart` | Timer, 1-minute warning; pins at start and stays pinned at the end |
 | `lib/art.dart` | All icons and faces, drawn in code (original art, no assets) |
 | `lib/platform/` | Device interface: Android channel and browser stub |
 | `android/.../MainActivity.kt` | The only Kotlin: pinning, recorder, player, Arabic TTS, tones |
+
+| `TEST_CHECKLIST.md` | The on-device check the owner runs (Arabic) |
+| `tool/` | Regenerates the app icon from the in-app art |
+| `deploy_web.sh` | Publishes the browser version to GitHub Pages |
 
 ## Deliberately not built
 
