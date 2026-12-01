@@ -1,10 +1,10 @@
-// Browser stand-in. Pinning is simulated, recording is faked (the "recording"
-// plays back as synthesised speech), tones use Web Audio, speech uses the
-// browser's speechSynthesis if it has an Arabic voice.
+// Browser version (GitHub Pages). There is no screen pinning in a browser, so
+// "pinning" becomes full screen. Recording is real (MediaRecorder); each clip is
+// kept in this browser's localStorage as a data URL, so it never leaves the
+// device. Tones use Web Audio; speech uses speechSynthesis if it has Arabic.
 import 'dart:async';
 import 'dart:js_interop';
 
-import 'package:flutter/foundation.dart';
 import 'package:web/web.dart' as web;
 
 import 'device.dart';
@@ -12,9 +12,14 @@ import 'device.dart';
 Device create() => _WebDevice();
 
 class _WebDevice implements Device {
-  bool _pinned = false;
   web.AudioContext? _ctx;
+  web.MediaStream? _mic;
+  web.MediaRecorder? _rec;
+  final _chunks = <web.Blob>[];
+  String? _recKey;
+  web.HTMLAudioElement? _audio;
   Completer<void>? _playing;
+  JSObject? _wakeLock;
 
   @override
   bool get isReal => false;
@@ -22,55 +27,120 @@ class _WebDevice implements Device {
   @override
   Future<String> manufacturer() async => 'browser';
 
+  // ---- "pinning": full screen is the closest a web page can get ----
   @override
   Future<void> startPin() async {
-    _pinned = true;
-    debugPrint('[stub] startLockTask()');
+    try {
+      await web.document.documentElement!.requestFullscreen().toDart;
+    } catch (_) {} // iPhone Safari has no full screen; the app still works
   }
 
   @override
   Future<void> stopPin() async {
-    _pinned = false;
-    debugPrint('[stub] stopLockTask()');
+    try {
+      if (web.document.fullscreenElement != null) await web.document.exitFullscreen().toDart;
+    } catch (_) {}
+  }
+
+  /// Always "none": leaving full screen must not end the child's session.
+  @override
+  Future<PinState> pinState() async => PinState.none;
+  @override
+  Future<void> openSecuritySettings() async {}
+
+  @override
+  Future<void> keepScreenOn(bool on) async {
+    try {
+      if (on) {
+        _wakeLock = await web.window.navigator.wakeLock.request('screen').toDart;
+      } else {
+        await (_wakeLock as web.WakeLockSentinel?)?.release().toDart;
+        _wakeLock = null;
+      }
+    } catch (_) {}
+  }
+
+  // ---- recording ----
+  @override
+  Future<bool> ensureMicPermission() async {
+    try {
+      _mic = await web.window.navigator.mediaDevices.getUserMedia(web.MediaStreamConstraints(audio: true.toJS)).toDart;
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
-  Future<PinState> pinState() async => _pinned ? PinState.pinned : PinState.none;
-  @override
-  Future<void> openSecuritySettings() async => debugPrint('[stub] open Settings');
-  @override
-  Future<void> keepScreenOn(bool on) async {}
+  Future<String> startRecording(String name) async {
+    _chunks.clear();
+    _recKey = 'voice.$name';
+    final rec = web.MediaRecorder(_mic!);
+    rec.ondataavailable = ((web.BlobEvent e) => _chunks.add(e.data)).toJS;
+    rec.start();
+    _rec = rec;
+    return _recKey!;
+  }
 
   @override
-  Future<bool> ensureMicPermission() async => true;
-  @override
-  Future<String> startRecording(String name) async => 'stub://$name';
-  @override
-  Future<void> stopRecording() async {}
+  Future<void> stopRecording() async {
+    final rec = _rec;
+    if (rec == null) return;
+    _rec = null;
+    final stopped = Completer<void>();
+    rec.onstop = ((web.Event _) => stopped.complete()).toJS;
+    rec.stop();
+    await stopped.future;
+    for (final t in _mic!.getTracks().toDart) {
+      t.stop(); // turn the microphone indicator off
+    }
+    final blob = web.Blob(_chunks.toJS, web.BlobPropertyBag(type: rec.mimeType));
+    final reader = web.FileReader();
+    final read = Completer<void>();
+    reader.onloadend = ((web.Event _) => read.complete()).toJS;
+    reader.readAsDataURL(blob);
+    await read.future;
+    web.window.localStorage.setItem(_recKey!, (reader.result as JSString).toDart);
+  }
 
   @override
   Future<void> play(String path) async {
-    // No real recording in the browser: say something in its place.
-    _playing = Completer<void>();
-    _say('مرحبا يا حبيبي، أنا أحبك كثيرا', onEnd: () {
-      if (!(_playing?.isCompleted ?? true)) _playing!.complete();
-    });
-    // Fallback in case the browser has no voice and never fires onend.
-    Timer(const Duration(seconds: 4), () {
-      if (!(_playing?.isCompleted ?? true)) _playing!.complete();
-    });
-    return _playing!.future;
+    await stopPlayback();
+    final done = _playing = Completer<void>();
+    final data = web.window.localStorage.getItem(path);
+    if (data == null) {
+      // Nothing recorded under this key: say something instead of silence.
+      _say('مرحبا يا حبيبي، أنا أحبك كثيرا', onEnd: () => _finish(done));
+      Timer(const Duration(seconds: 4), () => _finish(done));
+      return done.future;
+    }
+    final a = _audio = web.HTMLAudioElement()..src = data;
+    a.onended = ((web.Event _) => _finish(done)).toJS;
+    a.onerror = ((web.Event _) => _finish(done)).toJS;
+    try {
+      await a.play().toDart;
+    } catch (_) {
+      _finish(done);
+    }
+    return done.future;
+  }
+
+  void _finish(Completer<void> c) {
+    if (!c.isCompleted) c.complete();
   }
 
   @override
   Future<void> stopPlayback() async {
     web.window.speechSynthesis.cancel();
-    if (!(_playing?.isCompleted ?? true)) _playing!.complete();
+    _audio?.pause();
+    _audio = null;
+    if (_playing != null) _finish(_playing!);
   }
 
   @override
-  Future<void> deleteFile(String path) async {}
+  Future<void> deleteFile(String path) async => web.window.localStorage.removeItem(path);
 
+  // ---- instant feedback ----
   @override
   Future<void> speak(String text) async => _say(text);
 
@@ -80,8 +150,7 @@ class _WebDevice implements Device {
     final u = web.SpeechSynthesisUtterance(text)
       ..lang = 'ar-SA'
       ..rate = 0.9;
-    final voices = synth.getVoices().toDart;
-    for (final v in voices) {
+    for (final v in synth.getVoices().toDart) {
       if (v.lang.startsWith('ar')) {
         u.voice = v;
         break;

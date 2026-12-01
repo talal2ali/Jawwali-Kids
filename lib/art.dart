@@ -46,18 +46,30 @@ class _IconPainter extends CustomPainter {
     c.translate((size.width - s) / 2, (size.height - s) / 2);
     c.scale(s / 100); // draw everything on a 100x100 grid
     switch (id) {
-      case 'call': _call(c);
-      case 'letters': _text(c, 'أ ب', const Color(0xFFFFF3E0), 44);
-      case 'numbers': _text(c, '١٢٣', const Color(0xFFFFFDE7), 44);
-      case 'colours': _palette(c);
-      case 'star': _star(c);
-      case 'car': _car(c);
-      case 'cat': _cat(c);
-      case 'drum': _drum(c);
-      case 'balloon': _balloon(c);
-      case 'sun': _sun(c);
-      case 'fish': _fish(c);
-      case 'ball': _ball(c);
+      case 'call':
+        _call(c);
+      case 'letters':
+        _text(c, 'أ ب', const Color(0xFFFFF3E0), 44);
+      case 'numbers':
+        _text(c, '١٢٣', const Color(0xFFFFFDE7), 44);
+      case 'colours':
+        _palette(c);
+      case 'star':
+        _star(c);
+      case 'car':
+        _car(c);
+      case 'cat':
+        _cat(c);
+      case 'drum':
+        _drum(c);
+      case 'balloon':
+        _balloon(c);
+      case 'sun':
+        _sun(c);
+      case 'fish':
+        _fish(c);
+      case 'ball':
+        _ball(c);
     }
     c.restore();
   }
@@ -74,9 +86,12 @@ final _line = Paint()
   ..strokeJoin = StrokeJoin.round
   ..strokeCap = StrokeCap.round;
 
-void _both(Canvas c, Path p, Color col) => c..drawPath(p, _fill(col))..drawPath(p, _line);
-void _circle(Canvas c, Offset o, double r, Color col) =>
-    c..drawCircle(o, r, _fill(col))..drawCircle(o, r, _line);
+void _both(Canvas c, Path p, Color col) => c
+  ..drawPath(p, _fill(col))
+  ..drawPath(p, _line);
+void _circle(Canvas c, Offset o, double r, Color col) => c
+  ..drawCircle(o, r, _fill(col))
+  ..drawCircle(o, r, _line);
 
 /// Two eyes and a smile: every object in a toddler's phone is friendly.
 void _face(Canvas c, Offset o, double k) {
@@ -84,8 +99,13 @@ void _face(Canvas c, Offset o, double k) {
   c.drawCircle(o + Offset(8 * k, -3 * k), 3.2 * k, _fill(ink));
   c.drawCircle(o + Offset(-7 * k, -4 * k), 1.1 * k, _fill(Colors.white));
   c.drawCircle(o + Offset(9 * k, -4 * k), 1.1 * k, _fill(Colors.white));
-  c.drawArc(Rect.fromCenter(center: o + Offset(0, 4 * k), width: 14 * k, height: 10 * k), 0.2, pi - 0.4, false,
-      _line..strokeWidth = 3);
+  c.drawArc(
+    Rect.fromCenter(center: o + Offset(0, 4 * k), width: 14 * k, height: 10 * k),
+    0.2,
+    pi - 0.4,
+    false,
+    _line..strokeWidth = 3,
+  );
   _line.strokeWidth = 4;
   c.drawCircle(o + Offset(-14 * k, 5 * k), 3 * k, _fill(const Color(0x55FF5252)));
   c.drawCircle(o + Offset(14 * k, 5 * k), 3 * k, _fill(const Color(0x55FF5252)));
@@ -95,9 +115,12 @@ void _text(Canvas c, String t, Color col, double size) {
   final tp = TextPainter(
     text: TextSpan(
       text: t,
-      style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, color: col, shadows: const [
-        Shadow(color: ink, offset: Offset(2, 3)),
-      ]),
+      style: TextStyle(
+        fontSize: size,
+        fontWeight: FontWeight.w900,
+        color: col,
+        shadows: const [Shadow(color: ink, offset: Offset(2, 3))],
+      ),
     ),
     textDirection: TextDirection.rtl,
   )..layout();
@@ -109,22 +132,37 @@ void _call(Canvas c) {
   final p = Path()
     ..moveTo(28, 26)
     ..quadraticBezierTo(22, 62, 70, 76);
-  c.drawPath(p, Paint()
-    ..color = ink
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 22
-    ..strokeCap = StrokeCap.round);
-  c.drawPath(p, Paint()
-    ..color = Colors.white
-    ..style = PaintingStyle.stroke
-    ..strokeWidth = 15
-    ..strokeCap = StrokeCap.round);
+  c.drawPath(
+    p,
+    Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 22
+      ..strokeCap = StrokeCap.round,
+  );
+  c.drawPath(
+    p,
+    Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 15
+      ..strokeCap = StrokeCap.round,
+  );
   // little sound waves
   for (final r in [12.0, 22.0]) {
-    c.drawArc(Rect.fromCircle(center: const Offset(62, 36), radius: r), -pi / 2, pi / 2, false,
-        _line..color = Colors.white..strokeWidth = 5);
+    c.drawArc(
+      Rect.fromCircle(center: const Offset(62, 36), radius: r),
+      -pi / 2,
+      pi / 2,
+      false,
+      _line
+        ..color = Colors.white
+        ..strokeWidth = 5,
+    );
   }
-  _line..color = ink..strokeWidth = 4;
+  _line
+    ..color = ink
+    ..strokeWidth = 4;
 }
 
 void _palette(Canvas c) {
@@ -167,11 +205,34 @@ void _car(Canvas c) {
 
 void _cat(Canvas c) {
   const fur = Color(0xFFFFA726);
-  _both(c, Path()..moveTo(20, 40)..lineTo(24, 10)..lineTo(44, 28)..close(), fur);
-  _both(c, Path()..moveTo(80, 40)..lineTo(76, 10)..lineTo(56, 28)..close(), fur);
+  _both(
+    c,
+    Path()
+      ..moveTo(20, 40)
+      ..lineTo(24, 10)
+      ..lineTo(44, 28)
+      ..close(),
+    fur,
+  );
+  _both(
+    c,
+    Path()
+      ..moveTo(80, 40)
+      ..lineTo(76, 10)
+      ..lineTo(56, 28)
+      ..close(),
+    fur,
+  );
   _circle(c, const Offset(50, 54), 34, fur);
   _face(c, const Offset(50, 54), 1);
-  c.drawPath(Path()..moveTo(46, 54)..lineTo(54, 54)..lineTo(50, 58)..close(), _fill(const Color(0xFFE91E63)));
+  c.drawPath(
+    Path()
+      ..moveTo(46, 54)
+      ..lineTo(54, 54)
+      ..lineTo(50, 58)
+      ..close(),
+    _fill(const Color(0xFFE91E63)),
+  );
   for (final dy in [-2.0, 4.0]) {
     c.drawLine(Offset(10, 58 + dy), const Offset(30, 60), _line..strokeWidth = 2);
     c.drawLine(Offset(90, 58 + dy), const Offset(70, 60), _line);
@@ -191,8 +252,15 @@ void _drum(Canvas c) {
   for (var i = 0; i < 8; i++) {
     zig.lineTo(18 + 8 * (i + 0.5), i.isEven ? 76 : 50);
   }
-  c.drawPath(zig, _line..color = Colors.white..strokeWidth = 3);
-  _line..color = ink..strokeWidth = 4;
+  c.drawPath(
+    zig,
+    _line
+      ..color = Colors.white
+      ..strokeWidth = 3,
+  );
+  _line
+    ..color = ink
+    ..strokeWidth = 4;
   final top = Path()..addOval(Rect.fromCenter(center: const Offset(50, 42), width: 64, height: 20));
   _both(c, top, const Color(0xFFFFF8E1));
   c.drawLine(const Offset(30, 12), const Offset(46, 38), _line..strokeWidth = 5);
@@ -203,9 +271,22 @@ void _drum(Canvas c) {
 }
 
 void _balloon(Canvas c) {
-  c.drawPath(Path()..moveTo(50, 70)..quadraticBezierTo(40, 82, 52, 96), _line..strokeWidth = 2.5);
+  c.drawPath(
+    Path()
+      ..moveTo(50, 70)
+      ..quadraticBezierTo(40, 82, 52, 96),
+    _line..strokeWidth = 2.5,
+  );
   _line.strokeWidth = 4;
-  _both(c, Path()..moveTo(45, 72)..lineTo(55, 72)..lineTo(50, 66)..close(), const Color(0xFFE91E63));
+  _both(
+    c,
+    Path()
+      ..moveTo(45, 72)
+      ..lineTo(55, 72)
+      ..lineTo(50, 66)
+      ..close(),
+    const Color(0xFFE91E63),
+  );
   _both(c, Path()..addOval(const Rect.fromLTWH(24, 8, 52, 62)), const Color(0xFFE91E63));
   c.drawOval(const Rect.fromLTWH(34, 18, 10, 16), _fill(const Color(0x88FFFFFF)));
 }
@@ -213,18 +294,29 @@ void _balloon(Canvas c) {
 void _sun(Canvas c) {
   for (var i = 0; i < 10; i++) {
     final a = i * pi / 5;
-    c.drawLine(Offset(50 + 30 * cos(a), 50 + 30 * sin(a)), Offset(50 + 44 * cos(a), 50 + 44 * sin(a)),
-        Paint()
-          ..color = const Color(0xFFFFB300)
-          ..strokeWidth = 7
-          ..strokeCap = StrokeCap.round);
+    c.drawLine(
+      Offset(50 + 30 * cos(a), 50 + 30 * sin(a)),
+      Offset(50 + 44 * cos(a), 50 + 44 * sin(a)),
+      Paint()
+        ..color = const Color(0xFFFFB300)
+        ..strokeWidth = 7
+        ..strokeCap = StrokeCap.round,
+    );
   }
   _circle(c, const Offset(50, 50), 27, const Color(0xFFFFEB3B));
   _face(c, const Offset(50, 52), 0.85);
 }
 
 void _fish(Canvas c) {
-  _both(c, Path()..moveTo(70, 50)..lineTo(94, 30)..lineTo(94, 70)..close(), const Color(0xFFFF7043));
+  _both(
+    c,
+    Path()
+      ..moveTo(70, 50)
+      ..lineTo(94, 30)
+      ..lineTo(94, 70)
+      ..close(),
+    const Color(0xFFFF7043),
+  );
   _both(c, Path()..addOval(const Rect.fromLTWH(8, 26, 70, 48)), const Color(0xFFFF8A65));
   c.drawArc(const Rect.fromLTWH(40, 34, 20, 32), -pi / 2, pi, false, _line);
   _circle(c, const Offset(26, 44), 6, Colors.white);

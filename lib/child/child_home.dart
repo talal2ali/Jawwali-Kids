@@ -83,28 +83,32 @@ class _ChildHomeState extends State<ChildHome> {
             ),
           ),
           child: SafeArea(
-            child: Stack(children: [
-              Column(children: [
-                const _TopBar(),
-                Expanded(
-                  child: PageView(
-                    controller: _pager,
-                    onPageChanged: (p) {
-                      setState(() => _page = p);
-                      blip(p == 0 ? 0 : 4, ms: 90);
-                    },
-                    children: [for (var p = 0; p < 2; p++) _buildPage(p)],
-                  ),
+            child: Stack(
+              children: [
+                Column(
+                  children: [
+                    const _TopBar(),
+                    Expanded(
+                      child: PageView(
+                        controller: _pager,
+                        onPageChanged: (p) {
+                          setState(() => _page = p);
+                          blip(p == 0 ? 0 : 4, ms: 90);
+                        },
+                        children: [for (var p = 0; p < 2; p++) _buildPage(p)],
+                      ),
+                    ),
+                    _Dots(page: _page),
+                    const SizedBox(height: 14),
+                  ],
                 ),
-                _Dots(page: _page),
-                const SizedBox(height: 14),
-              ]),
-              // While a tile is being dragged, resting on either edge flips the page.
-              if (_dragging) ...[
-                Positioned(left: 0, top: 60, bottom: 40, width: 36, child: _edge()),
-                Positioned(right: 0, top: 60, bottom: 40, width: 36, child: _edge()),
+                // While a tile is being dragged, resting on either edge flips the page.
+                if (_dragging) ...[
+                  Positioned(left: 0, top: 60, bottom: 40, width: 36, child: _edge()),
+                  Positioned(right: 0, top: 60, bottom: 40, width: 36, child: _edge()),
+                ],
               ],
-            ]),
+            ),
           ),
         ),
       ),
@@ -112,25 +116,27 @@ class _ChildHomeState extends State<ChildHome> {
   }
 
   Widget _edge() => DragTarget<int>(
-        onWillAcceptWithDetails: (_) {
-          _flipSoon();
-          return false;
-        },
-        onLeave: (_) => _cancelFlip(),
-        builder: (_, _, _) => Container(color: Colors.white.withValues(alpha: 0.15)),
-      );
+    onWillAcceptWithDetails: (_) {
+      _flipSoon();
+      return false;
+    },
+    onLeave: (_) => _cancelFlip(),
+    builder: (_, _, _) => Container(color: Colors.white.withValues(alpha: 0.15)),
+  );
 
   Widget _buildPage(int p) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
-      child: Column(children: [
-        for (var r = 0; r < 3; r++)
-          Expanded(
-            child: Row(children: [
-              for (var col = 0; col < 2; col++) Expanded(child: _slot(p * perPage + r * 2 + col)),
-            ]),
-          ),
-      ]),
+      child: Column(
+        children: [
+          for (var r = 0; r < 3; r++)
+            Expanded(
+              child: Row(
+                children: [for (var col = 0; col < 2; col++) Expanded(child: _slot(p * perPage + r * 2 + col))],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -143,28 +149,33 @@ class _ChildHomeState extends State<ChildHome> {
         return AnimatedScale(
           scale: hovering ? 1.08 : 1,
           duration: const Duration(milliseconds: 150),
-          child: LayoutBuilder(builder: (context, box) {
-            final tile = _Tile(id: id, onOpen: () => _open(id));
-            return LongPressDraggable<int>(
-              data: i,
-              delay: const Duration(milliseconds: 300),
-              onDragStarted: () {
-                setState(() => _dragging = true);
-                blip(6, ms: 80);
-              },
-              onDragEnd: (_) {
-                _cancelFlip();
-                setState(() => _dragging = false);
-              },
-              feedback: SizedBox(
-                width: box.maxWidth * 1.1,
-                height: box.maxHeight * 1.1,
-                child: Material(color: Colors.transparent, child: _Tile(id: id, lifted: true)),
-              ),
-              childWhenDragging: Opacity(opacity: 0.25, child: tile),
-              child: tile,
-            );
-          }),
+          child: LayoutBuilder(
+            builder: (context, box) {
+              final tile = _Tile(id: id, onOpen: () => _open(id));
+              return LongPressDraggable<int>(
+                data: i,
+                delay: const Duration(milliseconds: 300),
+                onDragStarted: () {
+                  setState(() => _dragging = true);
+                  blip(6, ms: 80);
+                },
+                onDragEnd: (_) {
+                  _cancelFlip();
+                  setState(() => _dragging = false);
+                },
+                feedback: SizedBox(
+                  width: box.maxWidth * 1.1,
+                  height: box.maxHeight * 1.1,
+                  child: Material(
+                    color: Colors.transparent,
+                    child: _Tile(id: id, lifted: true),
+                  ),
+                ),
+                childWhenDragging: Opacity(opacity: 0.25, child: tile),
+                child: tile,
+              );
+            },
+          ),
         );
       },
     );
@@ -229,28 +240,32 @@ class _TileState extends State<_Tile> with SingleTickerProviderStateMixin {
       padding: const EdgeInsets.all(10),
       child: TileArt(widget.id),
     );
-    final body = Column(children: [
-      Expanded(
-        child: AnimatedBuilder(
-          animation: _wiggle,
-          builder: (_, child) {
-            final t = _wiggle.value;
-            return Transform.rotate(
-              angle: sin(t * pi * 6) * 0.18 * (1 - t),
-              child: Transform.scale(scale: 1 + 0.25 * sin(t * pi), child: child),
-            );
-          },
-          child: face,
+    final body = Column(
+      children: [
+        Expanded(
+          child: AnimatedBuilder(
+            animation: _wiggle,
+            builder: (_, child) {
+              final t = _wiggle.value;
+              return Transform.rotate(
+                angle: sin(t * pi * 6) * 0.18 * (1 - t),
+                child: Transform.scale(scale: 1 + 0.25 * sin(t * pi), child: child),
+              );
+            },
+            child: face,
+          ),
         ),
-      ),
-      Text(info.label,
+        Text(
+          info.label,
           style: const TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.w800,
             color: Colors.white,
             shadows: [Shadow(color: Colors.black38, blurRadius: 4, offset: Offset(0, 2))],
-          )),
-    ]);
+          ),
+        ),
+      ],
+    );
     if (widget.lifted) return body;
     return Bouncy(onDown: () => blip(widget.id.length), onTap: _tap, child: body);
   }
@@ -273,8 +288,10 @@ class _TopBarState extends State<_TopBar> {
         context: context,
         builder: (_) => const AlertDialog(
           title: Text('للخروج'),
-          content: Text('التطبيق مثبّت. اضغط مطوّلاً على زرّي الرجوع والتطبيقات الأخيرة معاً '
-              '(أو اسحب للأعلى مع التثبيت في التنقل بالإيماءات)، ثم أدخل رمز PIN الخاص بهاتفك.'),
+          content: Text(
+            'التطبيق مثبّت. اضغط مطوّلاً على زرّي الرجوع والتطبيقات الأخيرة معاً '
+            '(أو اسحب للأعلى مع التثبيت في التنقل بالإيماءات)، ثم أدخل رمز PIN الخاص بهاتفك.',
+          ),
         ),
       );
       return;
@@ -297,26 +314,28 @@ class _TopBarState extends State<_TopBar> {
           final col = Color.lerp(const Color(0xFFFF7043), const Color(0xFF66BB6A), f)!;
           return Padding(
             padding: const EdgeInsets.fromLTRB(24, 10, 24, 6),
-            child: Row(children: [
-              const SizedBox(width: 30, height: 30, child: TileArt('sun')),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Container(
-                  height: 18,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.5),
-                    borderRadius: BorderRadius.circular(9),
-                  ),
-                  alignment: AlignmentDirectional.centerStart,
-                  child: FractionallySizedBox(
-                    widthFactor: f,
-                    child: Container(
-                      decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(9)),
+            child: Row(
+              children: [
+                const SizedBox(width: 30, height: 30, child: TileArt('sun')),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Container(
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.5),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    alignment: AlignmentDirectional.centerStart,
+                    child: FractionallySizedBox(
+                      widthFactor: f,
+                      child: Container(
+                        decoration: BoxDecoration(color: col, borderRadius: BorderRadius.circular(9)),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ]),
+              ],
+            ),
           );
         },
       ),
@@ -329,25 +348,25 @@ class _Dots extends StatelessWidget {
   final int page;
   @override
   Widget build(BuildContext context) => Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          for (var i = 0; i < 2; i++)
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 250),
-              margin: const EdgeInsets.symmetric(horizontal: 6),
-              width: i == page ? 30 : 14,
-              height: 14,
-              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7)),
-            ),
-        ],
-      );
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      for (var i = 0; i < 2; i++)
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 250),
+          margin: const EdgeInsets.symmetric(horizontal: 6),
+          width: i == page ? 30 : 14,
+          height: 14,
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(7)),
+        ),
+    ],
+  );
 }
 
 Route<void> _zoomRoute(Widget screen) => PageRouteBuilder(
-      transitionDuration: const Duration(milliseconds: 280),
-      pageBuilder: (_, _, _) => screen,
-      transitionsBuilder: (_, a, _, child) => ScaleTransition(
-        scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack).drive(Tween(begin: 0.6, end: 1.0)),
-        child: FadeTransition(opacity: a, child: child),
-      ),
-    );
+  transitionDuration: const Duration(milliseconds: 280),
+  pageBuilder: (_, _, _) => screen,
+  transitionsBuilder: (_, a, _, child) => ScaleTransition(
+    scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack).drive(Tween(begin: 0.6, end: 1.0)),
+    child: FadeTransition(opacity: a, child: child),
+  ),
+);

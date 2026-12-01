@@ -30,7 +30,8 @@ class CallPicker extends StatelessWidget {
                     : _ContactCard(
                         name: contacts.first.name,
                         avatar: FaceArt(contacts.first.face),
-                        onTap: () => _call(context, contacts.first)),
+                        onTap: () => _call(context, contacts.first),
+                      ),
               ),
             )
           : GridView.count(
@@ -58,14 +59,20 @@ class _ContactCard extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Bouncy(
-        onDown: () => blip(3, ms: 100),
-        onTap: onTap,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Flexible(child: AspectRatio(aspectRatio: 1, child: avatar)),
-          const SizedBox(height: 8),
-          Text(name, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: ink)),
-        ]),
-      );
+    onDown: () => blip(3, ms: 100),
+    onTap: onTap,
+    child: Column(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(child: AspectRatio(aspectRatio: 1, child: avatar)),
+        const SizedBox(height: 8),
+        Text(
+          name,
+          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w900, color: ink),
+        ),
+      ],
+    ),
+  );
 }
 
 enum _Phase { ringing, talking, ended }
@@ -153,29 +160,40 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
       child: Scaffold(
         backgroundColor: const Color(0xFF263238),
         body: SafeArea(
-          child: Column(children: [
-            const SizedBox(height: 30),
-            Text(name, style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: Colors.white)),
-            Text(
-              switch (_phase) { _Phase.ringing => 'يرنّ...', _Phase.talking => 'يتكلّم', _Phase.ended => 'باي باي!' },
-              style: const TextStyle(fontSize: 22, color: Colors.white70),
-            ),
-            Expanded(child: Center(child: _avatar(c))),
-            Padding(
-              padding: const EdgeInsets.only(bottom: 40),
-              child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                _roundButton(const Color(0xFFE53935), Icons.call_end_rounded, _hangUp),
-                if (_phase == _Phase.ringing)
-                  ScaleTransition(
-                    scale: _pulse.drive(TweenSequence([
-                      TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.15), weight: 1),
-                      TweenSequenceItem(tween: Tween(begin: 1.15, end: 1.0), weight: 1),
-                    ])),
-                    child: _roundButton(const Color(0xFF43A047), Icons.call_rounded, _answer),
-                  ),
-              ]),
-            ),
-          ]),
+          child: Column(
+            children: [
+              const SizedBox(height: 30),
+              Text(
+                name,
+                style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w900, color: Colors.white),
+              ),
+              Text(switch (_phase) {
+                _Phase.ringing => 'يرنّ...',
+                _Phase.talking => 'يتكلّم',
+                _Phase.ended => 'باي باي!',
+              }, style: const TextStyle(fontSize: 22, color: Colors.white70)),
+              Expanded(child: Center(child: _avatar(c))),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 40),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _roundButton(const Color(0xFFE53935), Icons.call_end_rounded, _hangUp),
+                    if (_phase == _Phase.ringing)
+                      ScaleTransition(
+                        scale: _pulse.drive(
+                          TweenSequence([
+                            TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.15), weight: 1),
+                            TweenSequenceItem(tween: Tween(begin: 1.15, end: 1.0), weight: 1),
+                          ]),
+                        ),
+                        child: _roundButton(const Color(0xFF43A047), Icons.call_rounded, _answer),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -185,45 +203,48 @@ class _CallScreenState extends State<CallScreen> with TickerProviderStateMixin {
     return SizedBox(
       width: 260,
       height: 260,
-      child: Stack(alignment: Alignment.center, children: [
-        // Sound rings while talking.
-        if (_phase == _Phase.talking)
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // Sound rings while talking.
+          if (_phase == _Phase.talking)
+            AnimatedBuilder(
+              animation: _pulse,
+              builder: (_, _) => Container(
+                width: 200 + 60 * _pulse.value,
+                height: 200 + 60 * _pulse.value,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: 1 - _pulse.value), width: 6),
+                ),
+              ),
+            ),
           AnimatedBuilder(
-            animation: _pulse,
-            builder: (_, _) => Container(
-              width: 200 + 60 * _pulse.value,
-              height: 200 + 60 * _pulse.value,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: Colors.white.withValues(alpha: 1 - _pulse.value), width: 6),
+            animation: Listenable.merge([_shake, _mouth]),
+            builder: (_, _) => Transform.rotate(
+              angle: sin(_shake.value * pi * 8) * 0.12 * (1 - _shake.value),
+              child: SizedBox(
+                width: 200,
+                height: 200,
+                child: c == null
+                    ? Transform.scale(scale: 1 + 0.06 * _mouth.value, child: const TileArt('cat'))
+                    : FaceArt(c.face, talk: _mouth.value),
               ),
             ),
           ),
-        AnimatedBuilder(
-          animation: Listenable.merge([_shake, _mouth]),
-          builder: (_, _) => Transform.rotate(
-            angle: sin(_shake.value * pi * 8) * 0.12 * (1 - _shake.value),
-            child: SizedBox(
-              width: 200,
-              height: 200,
-              child: c == null
-                  ? Transform.scale(scale: 1 + 0.06 * _mouth.value, child: const TileArt('cat'))
-                  : FaceArt(c.face, talk: _mouth.value),
-            ),
-          ),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 
   Widget _roundButton(Color col, IconData icon, VoidCallback onTap) => Bouncy(
-        onDown: () => blip(1, ms: 80),
-        onTap: onTap,
-        child: Container(
-          width: 96,
-          height: 96,
-          decoration: BoxDecoration(color: col, shape: BoxShape.circle),
-          child: Icon(icon, color: Colors.white, size: 52),
-        ),
-      );
+    onDown: () => blip(1, ms: 80),
+    onTap: onTap,
+    child: Container(
+      width: 96,
+      height: 96,
+      decoration: BoxDecoration(color: col, shape: BoxShape.circle),
+      child: Icon(icon, color: Colors.white, size: 52),
+    ),
+  );
 }

@@ -17,7 +17,10 @@ Future<bool> showParentGate(BuildContext context) async {
       content: Text('كم يساوي ${words[a]} زائد ${words[b]}؟', style: const TextStyle(fontSize: 20)),
       actions: [
         for (final o in options)
-          FilledButton(onPressed: () => Navigator.pop(ctx, o == answer), child: Text('$o', style: const TextStyle(fontSize: 20))),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, o == answer),
+            child: Text('$o', style: const TextStyle(fontSize: 20)),
+          ),
       ],
     ),
   );

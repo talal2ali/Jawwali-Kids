@@ -11,8 +11,7 @@ class _AndroidDevice implements Device {
   bool get isReal => true;
 
   @override
-  Future<String> manufacturer() async =>
-      (await _ch.invokeMethod<String>('manufacturer') ?? '').toLowerCase();
+  Future<String> manufacturer() async => (await _ch.invokeMethod<String>('manufacturer') ?? '').toLowerCase();
 
   @override
   Future<void> startPin() => _ch.invokeMethod('startPin');
@@ -21,7 +20,11 @@ class _AndroidDevice implements Device {
   @override
   Future<PinState> pinState() async {
     final s = await _ch.invokeMethod<int>('pinState') ?? 0;
-    return switch (s) { 1 => PinState.locked, 2 => PinState.pinned, _ => PinState.none };
+    return switch (s) {
+      1 => PinState.locked,
+      2 => PinState.pinned,
+      _ => PinState.none,
+    };
   }
 
   @override
@@ -30,11 +33,9 @@ class _AndroidDevice implements Device {
   Future<void> keepScreenOn(bool on) => _ch.invokeMethod('keepScreenOn', on);
 
   @override
-  Future<bool> ensureMicPermission() async =>
-      await _ch.invokeMethod<bool>('ensureMicPermission') ?? false;
+  Future<bool> ensureMicPermission() async => await _ch.invokeMethod<bool>('ensureMicPermission') ?? false;
   @override
-  Future<String> startRecording(String name) async =>
-      (await _ch.invokeMethod<String>('startRecording', name))!;
+  Future<String> startRecording(String name) async => (await _ch.invokeMethod<String>('startRecording', name))!;
   @override
   Future<void> stopRecording() => _ch.invokeMethod('stopRecording');
   @override

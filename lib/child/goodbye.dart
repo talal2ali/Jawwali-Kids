@@ -19,8 +19,10 @@ class _GoodbyeScreenState extends State<GoodbyeScreen> with SingleTickerProvider
   void initState() {
     super.initState();
     melody([4, 3, 2, 1, 0], gap: 220);
-    Future.delayed(const Duration(milliseconds: 1200),
-        () => Device.instance.speak('انتهى وقتُ اللَّعِب. مع السلامة! أعِد الهاتف لماما أو بابا'));
+    Future.delayed(
+      const Duration(milliseconds: 1200),
+      () => Device.instance.speak('انتهى وقتُ اللَّعِب. مع السلامة! أعِد الهاتف لماما أو بابا'),
+    );
   }
 
   @override
@@ -48,28 +50,32 @@ class _GoodbyeScreenState extends State<GoodbyeScreen> with SingleTickerProvider
               ),
             ),
             child: SafeArea(
-              child: Column(children: [
-                Expanded(
-                  child: Align(
-                    alignment: Alignment(0, -0.4 + _sink.value * 0.9), // the sun sets
-                    child: const SizedBox(width: 180, height: 180, child: TileArt('sun')),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment(0, -0.4 + _sink.value * 0.9), // the sun sets
+                      child: const SizedBox(width: 180, height: 180, child: TileArt('sun')),
+                    ),
                   ),
-                ),
-                const Text('مع السلامة!',
-                    style: TextStyle(fontSize: 48, fontWeight: FontWeight.w900, color: Colors.white)),
-                const SizedBox(height: 8),
-                const Text('انتهى وقت اللعب', style: TextStyle(fontSize: 26, color: Colors.white70)),
-                const SizedBox(height: 40),
-                TextButton(
-                  onPressed: () async {
-                    if (await showParentGate(context) && context.mounted) {
-                      Navigator.of(context).popUntil((r) => r.isFirst);
-                    }
-                  },
-                  child: const Text('للوالدين', style: TextStyle(color: Colors.white54, fontSize: 16)),
-                ),
-                const SizedBox(height: 12),
-              ]),
+                  const Text(
+                    'مع السلامة!',
+                    style: TextStyle(fontSize: 48, fontWeight: FontWeight.w900, color: Colors.white),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text('انتهى وقت اللعب', style: TextStyle(fontSize: 26, color: Colors.white70)),
+                  const SizedBox(height: 40),
+                  TextButton(
+                    onPressed: () async {
+                      if (await showParentGate(context) && context.mounted) {
+                        Navigator.of(context).popUntil((r) => r.isFirst);
+                      }
+                    },
+                    child: const Text('للوالدين', style: TextStyle(color: Colors.white54, fontSize: 16)),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ),
             ),
           ),
         ),

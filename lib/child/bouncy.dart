@@ -32,17 +32,17 @@ class _BouncyState extends State<Bouncy> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) => GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _down(),
-        onTapUp: (_) => _up(),
-        onTapCancel: _up,
-        onTap: widget.onTap,
-        child: AnimatedBuilder(
-          animation: _c,
-          builder: (_, child) => Transform.scale(scale: 0.86 + 0.14 * _c.value, child: child),
-          child: widget.child,
-        ),
-      );
+    behavior: HitTestBehavior.opaque,
+    onTapDown: (_) => _down(),
+    onTapUp: (_) => _up(),
+    onTapCancel: _up,
+    onTap: widget.onTap,
+    child: AnimatedBuilder(
+      animation: _c,
+      builder: (_, child) => Transform.scale(scale: 0.86 + 0.14 * _c.value, child: child),
+      child: widget.child,
+    ),
+  );
 }
 
 /// A pentatonic scale: any sequence of taps sounds musical, never sour.

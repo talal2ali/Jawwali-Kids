@@ -52,9 +52,9 @@ class _PinGuideState extends State<PinGuide> {
         title: 'افتح إعدادات الأمان',
         body: s
             ? 'الإعدادات ← الأمان والخصوصية ← إعدادات أمان أخرى ← تثبيت التطبيق.\n'
-                'أسرع طريقة: اكتب «تثبيت» في بحث الإعدادات.'
+                  'أسرع طريقة: اكتب «تثبيت» في بحث الإعدادات.'
             : 'الإعدادات ← الأمان والخصوصية ← المزيد من إعدادات الأمان ← تثبيت التطبيقات.\n'
-                'أسرع طريقة: اكتب «تثبيت» في بحث الإعدادات.',
+                  'أسرع طريقة: اكتب «تثبيت» في بحث الإعدادات.',
         mock: _MockSettings(
           search: 'تثبيت',
           rows: [
@@ -85,7 +85,8 @@ class _PinGuideState extends State<PinGuide> {
       _StepPage(
         number: 3,
         title: 'اطلب رمز PIN عند الخروج',
-        body: 'شغّل المفتاح الثاني. هكذا يصبح رمز قفل هاتفك هو كلمة السر للخروج من التطبيق — '
+        body:
+            'شغّل المفتاح الثاني. هكذا يصبح رمز قفل هاتفك هو كلمة السر للخروج من التطبيق — '
             'لا كلمة سر جديدة تتذكّرها.',
         mock: _MockSettings(
           heading: s ? 'تثبيت التطبيق' : 'تثبيت التطبيقات',
@@ -104,70 +105,74 @@ class _PinGuideState extends State<PinGuide> {
         title: const Text('تثبيت الشاشة'),
         actions: [TextButton(onPressed: _skip, child: const Text('تخطَّ الآن'))],
       ),
-      body: Column(children: [
-        if (_step > 0 && _step < steps.length - 1)
+      body: Column(
+        children: [
+          if (_step > 0 && _step < steps.length - 1)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: SegmentedButton<_Vendor>(
+                segments: const [
+                  ButtonSegment(value: _Vendor.samsung, label: Text('سامسونج')),
+                  ButtonSegment(value: _Vendor.other, label: Text('بكسل وغيرها')),
+                ],
+                selected: {_vendor},
+                onSelectionChanged: (v) => setState(() => _vendor = v.first),
+              ),
+            ),
+          Expanded(
+            child: PageView(controller: _pages, onPageChanged: (i) => setState(() => _step = i), children: steps),
+          ),
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: SegmentedButton<_Vendor>(
-              segments: const [
-                ButtonSegment(value: _Vendor.samsung, label: Text('سامسونج')),
-                ButtonSegment(value: _Vendor.other, label: Text('بكسل وغيرها')),
+            padding: const EdgeInsets.only(bottom: 16),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 0; i < steps.length; i++)
+                  Container(
+                    margin: const EdgeInsets.all(4),
+                    width: i == _step ? 22 : 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: i == _step ? Colors.deepPurple : Colors.deepPurple.shade100,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ),
               ],
-              selected: {_vendor},
-              onSelectionChanged: (v) => setState(() => _vendor = v.first),
             ),
           ),
-        Expanded(
-          child: PageView(
-            controller: _pages,
-            onPageChanged: (i) => setState(() => _step = i),
-            children: steps,
-          ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            for (var i = 0; i < steps.length; i++)
-              Container(
-                margin: const EdgeInsets.all(4),
-                width: i == _step ? 22 : 8,
-                height: 8,
-                decoration: BoxDecoration(
-                  color: i == _step ? Colors.deepPurple : Colors.deepPurple.shade100,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-          ]),
-        ),
-      ]),
+        ],
+      ),
     );
   }
 
-  Widget _intro() => ListView(padding: const EdgeInsets.all(24), children: [
-        const Icon(Icons.lock_rounded, size: 80, color: Colors.deepPurple),
-        const SizedBox(height: 16),
-        const Text('اجعل طفلك داخل التطبيق فقط',
-            textAlign: TextAlign.center, style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 16),
-        const Text(
-          'أندرويد فيه ميزة اسمها «تثبيت الشاشة». عند تشغيلها لا يستطيع طفلك الخروج إلى تطبيقاتك أو '
-          'رسائلك أو صورك. للخروج تحتاج رمز قفل هاتفك فقط.\n\n'
-          'الميزة مطفأة في المصنع، وتشغيلها يأخذ دقيقة واحدة وثلاث ضغطات. نريك أين تضغط بالضبط.\n\n'
-          'وعند انتهاء الوقت يُلغي التطبيق التثبيت بنفسه.',
-          style: TextStyle(fontSize: 17, height: 1.6),
-        ),
-        const SizedBox(height: 24),
-        FilledButton(
-          style: FilledButton.styleFrom(padding: const EdgeInsets.all(16)),
-          onPressed: _next,
-          child: const Text('لنبدأ', style: TextStyle(fontSize: 20)),
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          onPressed: _skip,
-          child: const Text('ليس الآن — استخدم التطبيق بدون تثبيت'),
-        ),
-      ]);
+  Widget _intro() => ListView(
+    padding: const EdgeInsets.all(24),
+    children: [
+      const Icon(Icons.lock_rounded, size: 80, color: Colors.deepPurple),
+      const SizedBox(height: 16),
+      const Text(
+        'اجعل طفلك داخل التطبيق فقط',
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 16),
+      const Text(
+        'أندرويد فيه ميزة اسمها «تثبيت الشاشة». عند تشغيلها لا يستطيع طفلك الخروج إلى تطبيقاتك أو '
+        'رسائلك أو صورك. للخروج تحتاج رمز قفل هاتفك فقط.\n\n'
+        'الميزة مطفأة في المصنع، وتشغيلها يأخذ دقيقة واحدة وثلاث ضغطات. نريك أين تضغط بالضبط.\n\n'
+        'وعند انتهاء الوقت يُلغي التطبيق التثبيت بنفسه.',
+        style: TextStyle(fontSize: 17, height: 1.6),
+      ),
+      const SizedBox(height: 24),
+      FilledButton(
+        style: FilledButton.styleFrom(padding: const EdgeInsets.all(16)),
+        onPressed: _next,
+        child: const Text('لنبدأ', style: TextStyle(fontSize: 20)),
+      ),
+      const SizedBox(height: 8),
+      TextButton(onPressed: _skip, child: const Text('ليس الآن — استخدم التطبيق بدون تثبيت')),
+    ],
+  );
 }
 
 class _StepPage extends StatelessWidget {
@@ -186,18 +191,24 @@ class _StepPage extends StatelessWidget {
   final VoidCallback onNext;
 
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
-        Text('الخطوة $number من ٣', style: const TextStyle(color: Colors.deepPurple, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 4),
-        Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Text(body, style: const TextStyle(fontSize: 16, height: 1.6)),
-        const SizedBox(height: 16),
-        Center(child: mock),
-        const SizedBox(height: 16),
-        if (action != null) ...[action!, const SizedBox(height: 8)],
-        OutlinedButton(onPressed: onNext, child: const Text('فعلت هذا ← التالي')),
-      ]);
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(20),
+    children: [
+      Text(
+        'الخطوة $number من ٣',
+        style: const TextStyle(color: Colors.deepPurple, fontWeight: FontWeight.bold),
+      ),
+      const SizedBox(height: 4),
+      Text(title, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      Text(body, style: const TextStyle(fontSize: 16, height: 1.6)),
+      const SizedBox(height: 16),
+      Center(child: mock),
+      const SizedBox(height: 16),
+      if (action != null) ...[action!, const SizedBox(height: 8)],
+      OutlinedButton(onPressed: onNext, child: const Text('فعلت هذا ← التالي')),
+    ],
+  );
 }
 
 // ------------------------------------------------------------- the live test
@@ -240,43 +251,60 @@ class _TestPageState extends State<_TestPage> {
   }
 
   @override
-  Widget build(BuildContext context) => ListView(padding: const EdgeInsets.all(20), children: [
-        const Text('آخر شيء: جرّبه', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        const Text(
-          'اضغط «جرّب». سيظهر سؤال من النظام «تثبيت التطبيق؟» — اضغط «تثبيت» أو «حسناً». '
-          'سيظهر هذا السؤال في بداية كل جلسة، وهو من أندرويد وليس منّا.',
-          style: TextStyle(fontSize: 16, height: 1.6),
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(20),
+    children: [
+      const Text('آخر شيء: جرّبه', style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 8),
+      const Text(
+        'اضغط «جرّب». سيظهر سؤال من النظام «تثبيت التطبيق؟» — اضغط «تثبيت» أو «حسناً». '
+        'سيظهر هذا السؤال في بداية كل جلسة، وهو من أندرويد وليس منّا.',
+        style: TextStyle(fontSize: 16, height: 1.6),
+      ),
+      const SizedBox(height: 16),
+      const Center(child: _MockDialog()),
+      const SizedBox(height: 20),
+      switch (_state) {
+        _TestState.idle => FilledButton(
+          onPressed: _test,
+          child: const Text('جرّب', style: TextStyle(fontSize: 18)),
         ),
-        const SizedBox(height: 16),
-        const Center(child: _MockDialog()),
-        const SizedBox(height: 20),
-        switch (_state) {
-          _TestState.idle => FilledButton(onPressed: _test, child: const Text('جرّب', style: TextStyle(fontSize: 18))),
-          _TestState.waiting => const Column(children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 8),
-              Text('بانتظار تأكيدك في نافذة النظام...', textAlign: TextAlign.center),
-            ]),
-          _TestState.ok => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Icon(Icons.check_circle_rounded, color: Colors.green, size: 64),
-              const Text('يعمل! جاهز.',
-                  textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: widget.onDone, child: const Text('تم')),
-            ]),
-          _TestState.failed => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              const Text(
-                'لم يتم التثبيت. غالباً مفتاح «تثبيت التطبيق» ما زال مطفأً (الخطوة ٢)، '
-                'أو لم تضغط «تثبيت» في نافذة النظام.',
-                style: TextStyle(fontSize: 16, color: Colors.deepOrange, height: 1.5),
-              ),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: _test, child: const Text('حاول مرة أخرى')),
-              TextButton(onPressed: widget.onSkip, child: const Text('استخدم التطبيق بدون تثبيت')),
-            ]),
-        },
-      ]);
+        _TestState.waiting => const Column(
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 8),
+            Text('بانتظار تأكيدك في نافذة النظام...', textAlign: TextAlign.center),
+          ],
+        ),
+        _TestState.ok => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Icon(Icons.check_circle_rounded, color: Colors.green, size: 64),
+            const Text(
+              'يعمل! جاهز.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: widget.onDone, child: const Text('تم')),
+          ],
+        ),
+        _TestState.failed => Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'لم يتم التثبيت. غالباً مفتاح «تثبيت التطبيق» ما زال مطفأً (الخطوة ٢)، '
+              'أو لم تضغط «تثبيت» في نافذة النظام.',
+              style: TextStyle(fontSize: 16, color: Colors.deepOrange, height: 1.5),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(onPressed: _test, child: const Text('حاول مرة أخرى')),
+            TextButton(onPressed: widget.onSkip, child: const Text('استخدم التطبيق بدون تثبيت')),
+          ],
+        ),
+      },
+    ],
+  );
 }
 
 // ------------------------------------------------------------- mock pictures
@@ -284,8 +312,7 @@ class _TestPageState extends State<_TestPage> {
 /// Drawn rather than screenshotted: one picture works for any phone language
 /// and doesn't go stale with each Android release. Labels show Arabic + English.
 class _Row {
-  const _Row(this.ar, this.en,
-      {this.toggle, this.highlight = false, this.dim = false, this.staticOn = false});
+  const _Row(this.ar, this.en, {this.toggle, this.highlight = false, this.dim = false, this.staticOn = false});
   final String ar, en;
   final bool? toggle; // null = plain row, otherwise a switch row
   final bool highlight, dim, staticOn;
@@ -311,69 +338,94 @@ class _MockSettingsState extends State<_MockSettings> with SingleTickerProviderS
 
   @override
   Widget build(BuildContext context) => _PhoneFrame(
-        child: AnimatedBuilder(
-          animation: _a,
-          builder: (_, _) {
-            final t = _a.value;
-            final pressed = t > 0.45; // the hand "taps" half-way through the loop
-            return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              if (widget.search != null)
-                Container(
-                  margin: const EdgeInsets.all(10),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(20)),
-                  child: Row(children: [
+    child: AnimatedBuilder(
+      animation: _a,
+      builder: (_, _) {
+        final t = _a.value;
+        final pressed = t > 0.45; // the hand "taps" half-way through the loop
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (widget.search != null)
+              Container(
+                margin: const EdgeInsets.all(10),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(color: Colors.grey.shade200, borderRadius: BorderRadius.circular(20)),
+                child: Row(
+                  children: [
                     const Icon(Icons.search, size: 18),
                     const SizedBox(width: 6),
                     // typed out letter by letter
-                    Text(widget.search!.substring(0, (widget.search!.length * (t / 0.35)).clamp(0, widget.search!.length).floor())),
-                  ]),
+                    Text(
+                      widget.search!.substring(
+                        0,
+                        (widget.search!.length * (t / 0.35)).clamp(0, widget.search!.length).floor(),
+                      ),
+                    ),
+                  ],
                 ),
-              if (widget.heading != null)
-                Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Text(widget.heading!, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                ),
-              for (final r in widget.rows) _row(r, pressed, t),
-            ]);
-          },
-        ),
-      );
+              ),
+            if (widget.heading != null)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(widget.heading!, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+            for (final r in widget.rows) _row(r, pressed, t),
+          ],
+        );
+      },
+    ),
+  );
 
   Widget _row(_Row r, bool pressed, double t) {
     final on = r.staticOn || (r.highlight && pressed);
-    return Stack(clipBehavior: Clip.none, children: [
-      AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: r.highlight ? Colors.amber.withValues(alpha: 0.25 + 0.2 * (1 - t)) : Colors.transparent,
-          border: r.highlight ? Border.all(color: Colors.amber.shade700, width: 2) : null,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Opacity(
-          opacity: r.dim ? 0.45 : 1,
-          child: Row(children: [
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(r.ar, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                Text(r.en, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-              ]),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: r.highlight ? Colors.amber.withValues(alpha: 0.25 + 0.2 * (1 - t)) : Colors.transparent,
+            border: r.highlight ? Border.all(color: Colors.amber.shade700, width: 2) : null,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Opacity(
+            opacity: r.dim ? 0.45 : 1,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(r.ar, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+                      Text(
+                        r.en,
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+                      ),
+                    ],
+                  ),
+                ),
+                if (r.toggle != null) Switch(value: on, onChanged: null),
+              ],
             ),
-            if (r.toggle != null) Switch(value: on, onChanged: null),
-          ]),
+          ),
         ),
-      ),
-      if (r.highlight)
-        PositionedDirectional(
-          end: r.toggle != null ? 14 : 60,
-          top: 22 + (pressed ? 0 : 10 * (1 - t / 0.45)),
-          child: Icon(Icons.touch_app_rounded,
-              size: 40, color: Colors.deepPurple.withValues(alpha: 0.9),
-              shadows: const [Shadow(color: Colors.white, blurRadius: 6)]),
-        ),
-    ]);
+        if (r.highlight)
+          PositionedDirectional(
+            end: r.toggle != null ? 14 : 60,
+            top: 22 + (pressed ? 0 : 10 * (1 - t / 0.45)),
+            child: Icon(
+              Icons.touch_app_rounded,
+              size: 40,
+              color: Colors.deepPurple.withValues(alpha: 0.9),
+              shadows: const [Shadow(color: Colors.white, blurRadius: 6)],
+            ),
+          ),
+      ],
+    );
   }
 }
 
@@ -381,19 +433,28 @@ class _MockDialog extends StatelessWidget {
   const _MockDialog();
   @override
   Widget build(BuildContext context) => _PhoneFrame(
-        dark: true,
-        child: Center(
-          child: Container(
-            margin: const EdgeInsets.all(16),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('تثبيت التطبيق؟', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              Text('Pin app?', textDirection: TextDirection.ltr, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
-              const SizedBox(height: 6),
-              Text('...', style: TextStyle(color: Colors.grey.shade500)),
-              const SizedBox(height: 8),
-              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+    dark: true,
+    child: Center(
+      child: Container(
+        margin: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(18)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('تثبيت التطبيق؟', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+            Text(
+              'Pin app?',
+              textDirection: TextDirection.ltr,
+              style: TextStyle(fontSize: 11, color: Colors.grey.shade600),
+            ),
+            const SizedBox(height: 6),
+            Text('...', style: TextStyle(color: Colors.grey.shade500)),
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
                 Text('إلغاء', style: TextStyle(color: Colors.grey.shade600)),
                 const SizedBox(width: 16),
                 Container(
@@ -402,13 +463,18 @@ class _MockDialog extends StatelessWidget {
                     border: Border.all(color: Colors.amber.shade700, width: 2),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text('تثبيت / Pin', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.deepPurple)),
+                  child: const Text(
+                    'تثبيت / Pin',
+                    style: TextStyle(fontWeight: FontWeight.bold, color: Colors.deepPurple),
+                  ),
                 ),
-              ]),
-            ]),
-          ),
+              ],
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class _PhoneFrame extends StatelessWidget {
@@ -417,13 +483,13 @@ class _PhoneFrame extends StatelessWidget {
   final bool dark;
   @override
   Widget build(BuildContext context) => Container(
-        width: 260,
-        height: 230,
-        padding: const EdgeInsets.all(6),
-        decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(26)),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(20),
-          child: ColoredBox(color: dark ? Colors.black54 : Colors.white, child: child),
-        ),
-      );
+    width: 260,
+    height: 230,
+    padding: const EdgeInsets.all(6),
+    decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(26)),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: ColoredBox(color: dark ? Colors.black54 : Colors.white, child: child),
+    ),
+  );
 }

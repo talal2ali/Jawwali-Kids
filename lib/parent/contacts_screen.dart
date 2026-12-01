@@ -56,19 +56,28 @@ class _ContactsScreenState extends State<ContactsScreen> {
                 ),
               ),
             )
-          : ListView(padding: const EdgeInsets.all(12), children: [
-              for (final c in _contacts)
-                Card(
-                  child: ListTile(
-                    leading: SizedBox(width: 52, height: 52, child: FaceArt(c.face)),
-                    title: Text(c.name, style: const TextStyle(fontSize: 20)),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      IconButton(icon: const Icon(Icons.play_arrow_rounded), onPressed: () => Device.instance.play(c.audioPath)),
-                      IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(c)),
-                    ]),
+          : ListView(
+              padding: const EdgeInsets.all(12),
+              children: [
+                for (final c in _contacts)
+                  Card(
+                    child: ListTile(
+                      leading: SizedBox(width: 52, height: 52, child: FaceArt(c.face)),
+                      title: Text(c.name, style: const TextStyle(fontSize: 20)),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            onPressed: () => Device.instance.play(c.audioPath),
+                          ),
+                          IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _delete(c)),
+                        ],
+                      ),
+                    ),
                   ),
-                ),
-            ]),
+              ],
+            ),
     );
   }
 }
@@ -94,8 +103,7 @@ class _RecordSheetState extends State<RecordSheet> {
     if (_recording) return _stop();
     if (!await Device.instance.ensureMicPermission()) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('نحتاج إذن الميكروفون لتسجيل صوتك.')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('نحتاج إذن الميكروفون لتسجيل صوتك.')));
       }
       return;
     }
@@ -129,77 +137,91 @@ class _RecordSheetState extends State<RecordSheet> {
     final done = _path != null && !_recording;
     return Padding(
       padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.of(context).viewInsets.bottom),
-      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          for (var f = 0; f < faceNames.length; f++)
-            GestureDetector(
-              onTap: () => setState(() {
-                if (_name.text == faceNames[_face]) _name.text = faceNames[f];
-                _face = f;
-              }),
-              child: Container(
-                width: 64,
-                height: 64,
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: f == _face ? Colors.deepPurple : Colors.transparent, width: 3),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (var f = 0; f < faceNames.length; f++)
+                GestureDetector(
+                  onTap: () => setState(() {
+                    if (_name.text == faceNames[_face]) _name.text = faceNames[f];
+                    _face = f;
+                  }),
+                  child: Container(
+                    width: 64,
+                    height: 64,
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(color: f == _face ? Colors.deepPurple : Colors.transparent, width: 3),
+                    ),
+                    child: FaceArt(f),
+                  ),
                 ),
-                child: FaceArt(f),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _name,
+            decoration: const InputDecoration(labelText: 'الاسم الذي يراه الطفل'),
+          ),
+          const SizedBox(height: 20),
+          Center(
+            child: GestureDetector(
+              onTap: _toggle,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  SizedBox(
+                    width: 110,
+                    height: 110,
+                    child: CircularProgressIndicator(value: _recording ? _elapsed / maxSeconds : 0, strokeWidth: 8),
+                  ),
+                  CircleAvatar(
+                    radius: 44,
+                    backgroundColor: _recording ? Colors.red : Colors.deepPurple,
+                    child: Icon(_recording ? Icons.stop_rounded : Icons.mic_rounded, size: 44, color: Colors.white),
+                  ),
+                ],
               ),
             ),
-        ]),
-        const SizedBox(height: 12),
-        TextField(controller: _name, decoration: const InputDecoration(labelText: 'الاسم الذي يراه الطفل')),
-        const SizedBox(height: 20),
-        Center(
-          child: GestureDetector(
-            onTap: _toggle,
-            child: Stack(alignment: Alignment.center, children: [
-              SizedBox(
-                width: 110,
-                height: 110,
-                child: CircularProgressIndicator(value: _recording ? _elapsed / maxSeconds : 0, strokeWidth: 8),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            _recording
+                ? 'يسجّل... ${maxSeconds - _elapsed}'
+                : (done ? 'تم. استمع ثم احفظ.' : 'اضغط وتكلّم (١٠ ثوانٍ كحد أقصى)'),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: done ? () => Device.instance.play(_path!) : null,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('استمع'),
+                ),
               ),
-              CircleAvatar(
-                radius: 44,
-                backgroundColor: _recording ? Colors.red : Colors.deepPurple,
-                child: Icon(_recording ? Icons.stop_rounded : Icons.mic_rounded, size: 44, color: Colors.white),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: done && _name.text.trim().isNotEmpty
+                      ? () => Navigator.pop(
+                          context,
+                          Contact(id: _id, name: _name.text.trim(), face: _face, audioPath: _path!),
+                        )
+                      : null,
+                  child: const Text('احفظ'),
+                ),
               ),
-            ]),
+            ],
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          _recording ? 'يسجّل... ${maxSeconds - _elapsed}' : (done ? 'تم. استمع ثم احفظ.' : 'اضغط وتكلّم (١٠ ثوانٍ كحد أقصى)'),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 16),
-        Row(children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: done ? () => Device.instance.play(_path!) : null,
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('استمع'),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: FilledButton(
-              onPressed: done && _name.text.trim().isNotEmpty
-                  ? () => Navigator.pop(context, Contact(id: _id, name: _name.text.trim(), face: _face, audioPath: _path!))
-                  : null,
-              child: const Text('احفظ'),
-            ),
-          ),
-        ]),
-        if (!Device.instance.isReal)
-          const Padding(
-            padding: EdgeInsets.only(top: 12),
-            child: Text('(في المتصفح التسجيل وهمي: سيُقرأ نص بدلاً من صوتك)',
-                textAlign: TextAlign.center, style: TextStyle(color: Colors.grey)),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 }

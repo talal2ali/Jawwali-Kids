@@ -28,16 +28,16 @@ class Session extends ChangeNotifier {
   }
 
   /// 1.0 at the start, 0.0 when time is up.
-  double get fractionLeft =>
-      _total.inMilliseconds == 0 ? 0 : remaining.inMilliseconds / _total.inMilliseconds;
+  double get fractionLeft => _total.inMilliseconds == 0 ? 0 : remaining.inMilliseconds / _total.inMilliseconds;
 
   Future<void> start() async {
     _total = Duration(minutes: Store.I.minutes);
     _endsAt = DateTime.now().add(_total);
     _sawPinned = false;
     Device.instance.keepScreenOn(true);
-    if (Store.I.pinningReady == true) {
-      // Raises the system "Pin app?" dialog; the parent confirms it.
+    if (Store.I.pinningReady == true || !Device.instance.isReal) {
+      // Android: raises the system "Pin app?" dialog; the parent confirms it.
+      // Browser: goes full screen. Must run before any await (user gesture).
       await Device.instance.startPin();
     }
     _tick = Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
